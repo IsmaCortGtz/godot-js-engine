@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="JSScript" inherits="Script" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		A script implemented in the JavaScript programming language using QuickJS.
+	</brief_description>
+	<description>
+		A script implemented in the JavaScript programming language executed via QuickJS-ng. Supports ES modules, async/await, Godot signals, exported properties, tool scripts, and full access to the Godot 3.x API.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="new" qualifiers="vararg">
+			<return type="Variant" />
+			<description>
+				Returns a new instance of the script.
+			</description>
+		</method>
+	</methods>
+	<constants>
+	</constants>
+</class>

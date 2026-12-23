@@ -1,0 +1,34 @@
+#!/usr/bin/env python
+
+Import("env")
+Import("env_modules")
+
+env_js = env_modules.Clone()
+
+thirdparty_dir = "#thirdparty/quickjs/"
+thirdparty_sources = [
+    "quickjs.c",
+    "dtoa.c",
+    "libregexp.c",
+    "libunicode.c",
+]
+thirdparty_sources = [thirdparty_dir + f for f in thirdparty_sources]
+
+env_js.Prepend(CPPPATH=[thirdparty_dir])
+
+env_thirdparty = env_js.Clone()
+if hasattr(env_thirdparty, "disable_warnings"):
+    env_thirdparty.disable_warnings()
+elif getattr(env, "msvc", False) or env.get("is_msvc", False):
+    env_thirdparty.Append(CCFLAGS=["/w"])
+else:
+    env_thirdparty.Append(CCFLAGS=["-w"])
+env_thirdparty.Append(CPPDEFINES=["_GNU_SOURCE", "QUICKJS_NG_BUILD"])
+if getattr(env, "msvc", False) or env.get("is_msvc", False):
+    env_thirdparty.Append(CFLAGS=["/std:c11"])
+env_thirdparty.add_source_files(env.modules_sources, thirdparty_sources)
+
+env_js.add_source_files(env.modules_sources, "*.cpp")
+
+if env["tools"]:
+    env_js.add_source_files(env.modules_sources, "./editor/*.cpp")
