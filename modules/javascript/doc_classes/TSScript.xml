@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="TSScript" inherits="JSScript" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		A script implemented in the TypeScript programming language, transpiled natively and executed via QuickJS.
+	</brief_description>
+	<description>
+		A script implemented in the TypeScript programming language. Type annotations, interfaces, enums, generics, and Godot decorators are transpiled natively in C++ with zero external dependencies and executed via QuickJS-ng.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+	</methods>
+	<constants>
+	</constants>
+</class>
