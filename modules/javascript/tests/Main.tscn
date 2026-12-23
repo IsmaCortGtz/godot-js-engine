@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://test_runner.js" type="Script" id=1]
+[ext_resource path="res://gd_helper.gd" type="Script" id=2]
+
+[node name="Root" type="Node2D"]
+script = ExtResource( 1 )
+exported_speed = 321.5
+
+[node name="ChildLabel" type="Label" parent="."]
+text = "hello"
+
+[node name="GDNode" type="Node" parent="."]
+script = ExtResource( 2 )
