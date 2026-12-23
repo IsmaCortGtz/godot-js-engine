@@ -1218,7 +1218,7 @@ struct TranspilerState {
 			if (class_stack.size() == 0) {
 				return nullptr;
 			}
-			ClassMeta &cm = class_stack.write[class_stack.size() - 1];
+			ClassMeta &cm = class_stack.ptrw()[class_stack.size() - 1];
 			if (brace_depth == cm.brace_depth_at_start + 1) {
 				return &cm;
 			}
@@ -1579,7 +1579,7 @@ struct TranspilerState {
 				out += "{";
 				brace_depth++;
 				if (class_stack.size() > 0) {
-					ClassMeta &cm = class_stack.write[class_stack.size() - 1];
+					ClassMeta &cm = class_stack.ptrw()[class_stack.size() - 1];
 					if (cm.waiting_for_body) {
 						cm.waiting_for_body = false;
 						cm.body_brace_depth = brace_depth;
@@ -1612,7 +1612,7 @@ struct TranspilerState {
 			// Closing brace `}`
 			if (tk.type == TOK_PUNCT && tk.text == "}") {
 				if (class_stack.size() > 0) {
-					ClassMeta &cm = class_stack.write[class_stack.size() - 1];
+					ClassMeta &cm = class_stack.ptrw()[class_stack.size() - 1];
 					if (brace_depth == cm.body_brace_depth) {
 						// Emit collected metadata static fields right before closing brace of class
 						String meta = build_meta_static_fields(cm);
@@ -1808,7 +1808,7 @@ struct TranspilerState {
 
 			// After `super(...)` inside constructor: inject parameter properties
 			if (class_stack.size() > 0) {
-				ClassMeta &ct = class_stack.write[class_stack.size() - 1];
+				ClassMeta &ct = class_stack.ptrw()[class_stack.size() - 1];
 				if (ct.is_constructor && !ct.ctor_injected && ct.param_props.size() > 0 &&
 						tk.type == TOK_IDENT && tk.text == "super" && brace_depth == ct.body_brace_depth + 1) {
 					int op = next_sig(i + 1);

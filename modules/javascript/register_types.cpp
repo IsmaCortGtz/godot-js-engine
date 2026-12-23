@@ -49,10 +49,17 @@
 static JSScriptLanguage *script_language_js = nullptr;
 static TSScriptLanguage *script_language_ts = nullptr;
 
+#if VERSION_MINOR >= 1
 static Ref<ResourceFormatLoaderJSScript> resource_loader_js;
 static Ref<ResourceFormatSaverJSScript> resource_saver_js;
 static Ref<ResourceFormatLoaderTSScript> resource_loader_ts;
 static Ref<ResourceFormatSaverTSScript> resource_saver_ts;
+#else
+static ResourceFormatLoaderJSScript *resource_loader_js = nullptr;
+static ResourceFormatSaverJSScript *resource_saver_js = nullptr;
+static ResourceFormatLoaderTSScript *resource_loader_ts = nullptr;
+static ResourceFormatSaverTSScript *resource_saver_ts = nullptr;
+#endif
 
 #ifdef TOOLS_ENABLED
 static void _js_editor_init() {
@@ -75,6 +82,7 @@ void register_javascript_types() {
 	script_language_ts = memnew(TSScriptLanguage);
 	ScriptServer::register_language(script_language_ts);
 
+#if VERSION_MINOR >= 1
 	resource_loader_js.instance();
 	ResourceLoader::add_resource_format_loader(resource_loader_js);
 
@@ -86,6 +94,19 @@ void register_javascript_types() {
 
 	resource_saver_ts.instance();
 	ResourceSaver::add_resource_format_saver(resource_saver_ts);
+#else
+	resource_loader_js = memnew(ResourceFormatLoaderJSScript);
+	ResourceLoader::add_resource_format_loader(resource_loader_js);
+
+	resource_saver_js = memnew(ResourceFormatSaverJSScript);
+	ResourceSaver::add_resource_format_saver(resource_saver_js);
+
+	resource_loader_ts = memnew(ResourceFormatLoaderTSScript);
+	ResourceLoader::add_resource_format_loader(resource_loader_ts);
+
+	resource_saver_ts = memnew(ResourceFormatSaverTSScript);
+	ResourceSaver::add_resource_format_saver(resource_saver_ts);
+#endif
 
 #ifdef TOOLS_ENABLED
 #if JS_HAS_SYNTAX_HIGHLIGHTER
@@ -107,6 +128,7 @@ void unregister_javascript_types() {
 		script_language_js = nullptr;
 	}
 
+#if VERSION_MINOR >= 1
 	ResourceLoader::remove_resource_format_loader(resource_loader_js);
 	resource_loader_js.unref();
 	ResourceSaver::remove_resource_format_saver(resource_saver_js);
@@ -116,4 +138,22 @@ void unregister_javascript_types() {
 	resource_loader_ts.unref();
 	ResourceSaver::remove_resource_format_saver(resource_saver_ts);
 	resource_saver_ts.unref();
+#else
+	if (resource_loader_js) {
+		memdelete(resource_loader_js);
+		resource_loader_js = nullptr;
+	}
+	if (resource_saver_js) {
+		memdelete(resource_saver_js);
+		resource_saver_js = nullptr;
+	}
+	if (resource_loader_ts) {
+		memdelete(resource_loader_ts);
+		resource_loader_ts = nullptr;
+	}
+	if (resource_saver_ts) {
+		memdelete(resource_saver_ts);
+		resource_saver_ts = nullptr;
+	}
+#endif
 }

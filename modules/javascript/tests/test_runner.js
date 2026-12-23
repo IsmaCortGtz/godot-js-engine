@@ -22,6 +22,7 @@ export default class TestRunner extends Node2D {
     frames = 0;
     async_done = false;
     timer_fired = false;
+    finished = false;
 
     assert(cond, label) {
         if (cond) {
@@ -223,8 +224,10 @@ export default class TestRunner extends Node2D {
     }
 
     _process(delta) {
+        if (this.finished) return;
         this.frames++;
         if (this.async_done && this.timer_fired || this.frames > 30) {
+            this.finished = true;
             this.assert(this.timer_fired, "setTimeout fired");
             this.assert(this.async_done, "async to_signal completed");
             console.log(`=== Suite Finished: ${this.passed} passed, ${this.failed} failed ===`);

@@ -17,7 +17,12 @@ thirdparty_sources = [thirdparty_dir + f for f in thirdparty_sources]
 env_js.Prepend(CPPPATH=[thirdparty_dir])
 
 env_thirdparty = env_js.Clone()
-env_thirdparty.disable_warnings()
+if hasattr(env_thirdparty, "disable_warnings"):
+    env_thirdparty.disable_warnings()
+elif getattr(env, "msvc", False) or env.get("is_msvc", False):
+    env_thirdparty.Append(CCFLAGS=["/w"])
+else:
+    env_thirdparty.Append(CCFLAGS=["-w"])
 env_thirdparty.Append(CPPDEFINES=["_GNU_SOURCE", "QUICKJS_NG_BUILD"])
 if getattr(env, "msvc", False) or env.get("is_msvc", False):
     env_thirdparty.Append(CFLAGS=["/std:c11"])

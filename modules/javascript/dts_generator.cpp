@@ -359,11 +359,11 @@ Error DTSGenerator::generate(const String &p_output_path) {
 			continue;
 		}
 
-		String exposed_str = cls_str.begins_with("_") ? cls_str.substr(1) : cls_str;
+		String exposed_str = cls_str.begins_with("_") ? js_substr_from(cls_str, 1) : cls_str;
 		String alias = singleton_exposed_names.has(exposed_str) ? cls_str : QuickJSBinder::get_global_alias(exposed_str);
 		StringName parent = ClassDB::get_parent_class_nocheck(cls);
 		String parent_str = String(parent);
-		String parent_exposed = parent_str.begins_with("_") ? parent_str.substr(1) : parent_str;
+		String parent_exposed = parent_str.begins_with("_") ? js_substr_from(parent_str, 1) : parent_str;
 		String parent_alias = (parent != StringName() && ClassDB::class_exists(parent))
 				? (singleton_exposed_names.has(parent_exposed) ? parent_str : QuickJSBinder::get_global_alias(parent_exposed))
 				: "";
@@ -464,7 +464,7 @@ Error DTSGenerator::generate(const String &p_output_path) {
 		String sname = s.name;
 		String alias = QuickJSBinder::get_global_alias(sname);
 		String scls = s.ptr->get_class_name();
-		String scls_exposed = scls.begins_with("_") ? scls.substr(1) : scls;
+		String scls_exposed = scls.begins_with("_") ? js_substr_from(scls, 1) : scls;
 		String cls_alias = singleton_exposed_names.has(scls_exposed) ? scls : QuickJSBinder::get_global_alias(scls_exposed);
 		sb.append("declare const ");
 		sb.append(alias);

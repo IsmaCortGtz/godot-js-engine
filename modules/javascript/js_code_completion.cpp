@@ -120,7 +120,7 @@ static String _resolve_module_path(const String &p_base_path, const String &p_re
 	String resolved;
 	if (dir.begins_with("res://") || dir.begins_with("user://")) {
 		String scheme = dir.begins_with("res://") ? "res://" : "user://";
-		String rel = dir.substr(scheme.length()).plus_file(p_rel).simplify_path();
+		String rel = js_substr_from(dir, scheme.length()).plus_file(p_rel).simplify_path();
 		resolved = scheme + rel;
 	} else {
 		resolved = dir.plus_file(p_rel).simplify_path();
@@ -141,7 +141,7 @@ static String _var_type_to_display_type(const PropertyInfo &p_pi) {
 	if (p_pi.type == Variant::OBJECT && p_pi.class_name != StringName()) {
 		String cn = String(p_pi.class_name);
 		if (cn.begins_with("_")) {
-			cn = cn.substr(1);
+			cn = js_substr_from(cn, 1);
 		}
 		return cn;
 	}
@@ -464,7 +464,7 @@ String ScriptContext::infer_expr_type(const String &p_expr, int p_depth) {
 	}
 	int as_pos = expr.rfind(" as ");
 	if (as_pos != -1) {
-		return _clean_ts_type(expr.substr(as_pos + 4));
+		return _clean_ts_type(js_substr_from(expr, as_pos + 4));
 	}
 
 	// String / template literal
@@ -501,7 +501,7 @@ String ScriptContext::infer_expr_type(const String &p_expr, int p_depth) {
 	}
 	// `await expr` -> unwrap Promise
 	if (expr.begins_with("await ")) {
-		String inner = infer_expr_type(expr.substr(6), p_depth + 1);
+		String inner = infer_expr_type(js_substr_from(expr, 6), p_depth + 1);
 		if (inner == "JSPromise") {
 			return "";
 		}
@@ -525,7 +525,7 @@ String ScriptContext::infer_expr_type(const String &p_expr, int p_depth) {
 			start = i + 1;
 		}
 	}
-	parts.push_back(expr.substr(start).strip_edges());
+	parts.push_back(js_substr_from(expr, start).strip_edges());
 
 	if (parts.size() == 0) {
 		return "";
@@ -641,7 +641,7 @@ String ScriptContext::infer_expr_type(const String &p_expr, int p_depth) {
 			if (!is_call && onready_paths.has(seg) && owner) {
 				Node *n = Object::cast_to<Node>(owner);
 				if (n) {
-					Node *child = n->get_node_or_null(NodePath(onready_paths[seg]));
+					Node *child = JS_NODE_GET_NODE_OR_NULL(n, NodePath(onready_paths[seg]));
 					if (child) {
 						cur_type = String(child->get_class_name());
 						is_static = false;
@@ -664,7 +664,7 @@ String ScriptContext::infer_expr_type(const String &p_expr, int p_depth) {
 			if (owner && !np_str.empty()) {
 				Node *n = Object::cast_to<Node>(owner);
 				if (n) {
-					Node *target = n->get_node_or_null(NodePath(np_str));
+					Node *target = JS_NODE_GET_NODE_OR_NULL(n, NodePath(np_str));
 					if (target) {
 						cur_type = String(target->get_class_name());
 						is_static = false;
@@ -841,7 +841,7 @@ void ScriptContext::parse_source(const String &p_src) {
 		if (line.begins_with("import ") && line.find(" from ") != -1) {
 			int from_pos = line.find(" from ");
 			String spec = line.substr(7, from_pos - 7).strip_edges();
-			String mod_path = _strip_quotes(line.substr(from_pos + 6).replace(";", ""));
+			String mod_path = _strip_quotes(js_substr_from(line, from_pos + 6).replace(";", ""));
 			if (spec.begins_with("{") && spec.ends_with("}")) {
 				Vector<String> items = spec.substr(1, spec.length() - 2).split(",");
 				for (int j = 0; j < items.size(); j++) {
@@ -854,7 +854,7 @@ void ScriptContext::parse_source(const String &p_src) {
 					int as_p = it.find(" as ");
 					if (as_p != -1) {
 						exp = it.substr(0, as_p).strip_edges();
-						local = it.substr(as_p + 4).strip_edges();
+						local = js_substr_from(it, as_p + 4).strip_edges();
 					}
 					if (!local.empty()) {
 						ImportedInfo imp;
@@ -928,12 +928,12 @@ void ScriptContext::parse_source(const String &p_src) {
 					String rt = "any";
 					int after_p = l.find("):");
 					if (after_p != -1) {
-						rt = l.substr(after_p + 2).replace(";", "").strip_edges();
+						rt = js_substr_from(l, after_p + 2).replace(";", "").strip_edges();
 					}
 					info.methods[mn] = rt;
 				} else if (colon != -1) {
 					String pn = l.substr(0, colon).replace("?", "").replace("readonly ", "").strip_edges();
-					String pt = l.substr(colon + 1).replace(";", "").strip_edges();
+					String pt = js_substr_from(l, colon + 1).replace(";", "").strip_edges();
 					if (!pn.empty()) {
 						info.props[pn] = pt;
 					}
@@ -1002,7 +1002,7 @@ void ScriptContext::parse_source(const String &p_src) {
 			int colon = line.find(":");
 			if (colon != -1 && section_brace_depth == 1) {
 				String key = line.substr(0, colon).strip_edges();
-				String val = line.substr(colon + 1).replace(",", "").strip_edges();
+				String val = js_substr_from(line, colon + 1).replace(",", "").strip_edges();
 				if (in_static_exports && !key.empty()) {
 					fields[key] = infer_expr_type(val);
 				} else if (in_static_signals && !key.empty()) {
@@ -1013,7 +1013,7 @@ void ScriptContext::parse_source(const String &p_src) {
 					if (owner) {
 						Node *n = Object::cast_to<Node>(owner);
 						if (n) {
-							Node *child = n->get_node_or_null(NodePath(np));
+							Node *child = JS_NODE_GET_NODE_OR_NULL(n, NodePath(np));
 							if (child) {
 								fields[key] = String(child->get_class_name());
 							}
@@ -1040,18 +1040,18 @@ void ScriptContext::parse_source(const String &p_src) {
 			}
 			String vname = line.substr(s, e - s);
 			if (!vname.empty()) {
-				String rest = line.substr(e).strip_edges();
+				String rest = js_substr_from(line, e).strip_edges();
 				String vtype;
 				if (rest.begins_with(":")) {
 					int eq = rest.find("=");
-					String tpart = eq != -1 ? rest.substr(1, eq - 1) : rest.substr(1).replace(";", "");
+					String tpart = eq != -1 ? rest.substr(1, eq - 1) : js_substr_from(rest, 1).replace(";", "");
 					vtype = _clean_ts_type(tpart);
 				}
 				if (vtype.empty() && rest.find("=") != -1) {
-					String rhs = rest.substr(rest.find("=") + 1).replace(";", "").strip_edges();
+					String rhs = js_substr_from(rest, rest.find("=") + 1).replace(";", "").strip_edges();
 					// Handle multi-line object literal: `const obj = { ... }`
 					if (rhs.begins_with("{") && rhs.find("}") == -1) {
-						String body = rhs.substr(1);
+						String body = js_substr_from(rhs, 1);
 						for (int j = i + 1; j < lines.size(); j++) {
 							String nl = lines[j];
 							int cb = nl.find("}");
@@ -1083,17 +1083,17 @@ void ScriptContext::parse_source(const String &p_src) {
 		String stripped = line;
 		for (int m = 0; m < 4; m++) {
 			if (stripped.begins_with("public ")) {
-				stripped = stripped.substr(7).strip_edges();
+				stripped = js_substr_from(stripped, 7).strip_edges();
 			} else if (stripped.begins_with("private ")) {
-				stripped = stripped.substr(8).strip_edges();
+				stripped = js_substr_from(stripped, 8).strip_edges();
 			} else if (stripped.begins_with("protected ")) {
-				stripped = stripped.substr(10).strip_edges();
+				stripped = js_substr_from(stripped, 10).strip_edges();
 			} else if (stripped.begins_with("readonly ")) {
-				stripped = stripped.substr(9).strip_edges();
+				stripped = js_substr_from(stripped, 9).strip_edges();
 			} else if (stripped.begins_with("static ")) {
-				stripped = stripped.substr(7).strip_edges();
+				stripped = js_substr_from(stripped, 7).strip_edges();
 			} else if (stripped.begins_with("async ")) {
-				stripped = stripped.substr(6).strip_edges();
+				stripped = js_substr_from(stripped, 6).strip_edges();
 			} else {
 				break;
 			}
@@ -1106,7 +1106,7 @@ void ScriptContext::parse_source(const String &p_src) {
 				me++;
 			}
 			String name = stripped.substr(0, me);
-			String after = stripped.substr(me).strip_edges();
+			String after = js_substr_from(stripped, me).strip_edges();
 
 			if (!pending_signal.empty()) {
 				signals.push_back(name);
@@ -1118,7 +1118,7 @@ void ScriptContext::parse_source(const String &p_src) {
 				if (owner) {
 					Node *n = Object::cast_to<Node>(owner);
 					if (n) {
-						Node *child = n->get_node_or_null(NodePath(pending_onready));
+						Node *child = JS_NODE_GET_NODE_OR_NULL(n, NodePath(pending_onready));
 						if (child) {
 							fields[name] = String(child->get_class_name());
 						}
@@ -1141,7 +1141,7 @@ void ScriptContext::parse_source(const String &p_src) {
 						}
 						int cpos = pm.find(":");
 						String pname = cpos != -1 ? pm.substr(0, cpos).replace("?", "").strip_edges() : pm;
-						String ptype = cpos != -1 ? _clean_ts_type(pm.substr(cpos + 1).split("=")[0]) : "";
+						String ptype = cpos != -1 ? _clean_ts_type(js_substr_from(pm, cpos + 1).split("=")[0]) : "";
 						smi.params.push_back(pname);
 						if (!ptype.empty()) {
 							vars[pname] = ptype;
@@ -1157,11 +1157,11 @@ void ScriptContext::parse_source(const String &p_src) {
 				int cpos = after.find(":");
 				int eq = after.find("=");
 				if (cpos != -1 && (eq == -1 || cpos < eq)) {
-					String tp = eq != -1 ? after.substr(cpos + 1, eq - cpos - 1) : after.substr(cpos + 1).replace(";", "");
+					String tp = eq != -1 ? after.substr(cpos + 1, eq - cpos - 1) : js_substr_from(after, cpos + 1).replace(";", "");
 					ftype = _clean_ts_type(tp);
 				}
 				if (ftype.empty() && eq != -1) {
-					ftype = infer_expr_type(after.substr(eq + 1).replace(";", ""));
+					ftype = infer_expr_type(js_substr_from(after, eq + 1).replace(";", ""));
 				}
 				if (!fields.has(name) || !ftype.empty()) {
 					fields[name] = ftype;
@@ -1297,7 +1297,7 @@ static void _add_js_builtin_members(const String &p_type, CompletionAdder &a) {
 				continue;
 			}
 			String cn = String(E->get());
-			a.add_simple(cn.begins_with("_") ? cn.substr(1) : cn, ScriptCodeCompletionOption::KIND_CLASS);
+			a.add_simple(cn.begins_with("_") ? js_substr_from(cn, 1) : cn, ScriptCodeCompletionOption::KIND_CLASS);
 		}
 	}
 }
@@ -1459,7 +1459,7 @@ Error JSCodeCompletion::complete(
 
 	String before = p_code.substr(0, cursor);
 	int line_start = before.rfind("\n");
-	String line_before = (line_start == -1) ? before : before.substr(line_start + 1);
+	String line_before = (line_start == -1) ? before : js_substr_from(before, line_start + 1);
 
 	ScriptContext ctx;
 	ctx.is_ts = p_is_ts;
@@ -1503,13 +1503,13 @@ Error JSCodeCompletion::complete(
 			int dot = callee.rfind(".");
 			if (dot != -1) {
 				String recv = callee.substr(0, dot);
-				String mname = callee.substr(dot + 1);
+				String mname = js_substr_from(callee, dot + 1);
 				String rtype = ctx.infer_expr_type(recv);
 				if (rtype == "__this__") {
 					rtype = ctx.base_class.empty() ? "Node" : ctx.base_class;
 				}
 				if (rtype.begins_with("__class_static:")) {
-					rtype = rtype.substr(15);
+					rtype = js_substr_from(rtype, 15);
 				}
 				String gcls = _resolve_godot_class(rtype);
 				if (!gcls.empty()) {
@@ -1581,7 +1581,7 @@ Error JSCodeCompletion::complete(
 				ProjectSettings::get_singleton()->get_property_list(&plist);
 				for (List<PropertyInfo>::Element *E = plist.front(); E; E = E->next()) {
 					if (E->get().name.begins_with("input/")) {
-						adder.add_simple(E->get().name.substr(6), ScriptCodeCompletionOption::KIND_PLAIN_TEXT);
+						adder.add_simple(js_substr_from(E->get().name, 6), ScriptCodeCompletionOption::KIND_PLAIN_TEXT);
 					}
 				}
 				r_force = true;
@@ -1695,7 +1695,7 @@ Error JSCodeCompletion::complete(
 			}
 
 			if (resolved.begins_with("__enum:")) {
-				String ename = resolved.substr(7);
+				String ename = js_substr_from(resolved, 7);
 				if (ctx.enums.has(ename)) {
 					const Vector<String> &m = ctx.enums[ename].members;
 					for (int i = 0; i < m.size(); i++) {
@@ -1707,7 +1707,7 @@ Error JSCodeCompletion::complete(
 			}
 
 			if (resolved.begins_with("__import:")) {
-				String iname = resolved.substr(9);
+				String iname = js_substr_from(resolved, 9);
 				if (ctx.imports.has(iname)) {
 					const ImportedInfo &imp = ctx.imports[iname];
 					for (int i = 0; i < imp.members.size(); i++) {
@@ -1746,7 +1746,7 @@ Error JSCodeCompletion::complete(
 			}
 
 			if (resolved.begins_with("__class_static:")) {
-				String cname = resolved.substr(15);
+				String cname = js_substr_from(resolved, 15);
 				Variant::Type vt = _find_variant_type(cname);
 				if (vt != Variant::NIL) {
 					_add_variant_static_members(vt, adder);
@@ -1832,7 +1832,7 @@ Error JSCodeCompletion::complete(
 			continue;
 		}
 		String cn = String(E->get());
-		String exposed = cn.begins_with("_") ? cn.substr(1) : cn;
+		String exposed = cn.begins_with("_") ? js_substr_from(cn, 1) : cn;
 		adder.add_simple(QuickJSBinder::get_global_alias(exposed), ScriptCodeCompletionOption::KIND_CLASS);
 	}
 	// Common GlobalConstants

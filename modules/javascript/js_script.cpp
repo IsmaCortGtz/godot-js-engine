@@ -80,7 +80,7 @@ static inline void _scan_js_dependencies(const String &p_path, List<String> *p_d
 						String resolved = target;
 						if (target.begins_with("./") || target.begins_with("../")) {
 							String scheme = base_dir.begins_with("res://") ? "res://" : (base_dir.begins_with("user://") ? "user://" : "");
-							String rel = base_dir.substr(scheme.length()).plus_file(target).simplify_path();
+							String rel = js_substr_from(base_dir, scheme.length()).plus_file(target).simplify_path();
 							resolved = scheme + rel;
 						}
 						if (!FileAccess::exists(resolved)) {
@@ -181,12 +181,12 @@ Variant JSScript::_new(const Variant **p_args, int p_argcount, Variant::CallErro
 	Vector<JSValue> js_args;
 	js_args.resize(p_argcount);
 	for (int i = 0; i < p_argcount; i++) {
-		js_args.write[i] = binder->variant_to_js(*p_args[i]);
+		js_args.ptrw()[i] = binder->variant_to_js(*p_args[i]);
 	}
 
 	JSValue res = JS_CallConstructor(binder->ctx, class_ctor, p_argcount, js_args.ptrw());
 	for (int i = 0; i < p_argcount; i++) {
-		JS_FreeValue(binder->ctx, js_args.write[i]);
+		JS_FreeValue(binder->ctx, js_args.ptrw()[i]);
 	}
 	if (JS_IsException(res)) {
 		QuickJSBinder::print_exception(binder->ctx, get_path() + ".new()");
@@ -518,7 +518,7 @@ void JSScript::_register_signals_on(Object *p_obj) const {
 		base_script->_register_signals_on(p_obj);
 	}
 	for (const Map<StringName, MethodInfo>::Element *E = signals.front(); E; E = E->next()) {
-		if (!p_obj->has_signal(E->key())) {
+		if (!js_object_has_signal(p_obj, E->key())) {
 			p_obj->add_user_signal(E->get());
 		}
 	}
@@ -752,7 +752,7 @@ bool JSScript::get_property_default_value(const StringName &p_property, Variant 
 
 void JSScript::update_exports() {
 #ifdef TOOLS_ENABLED
-	if (placeholders.empty()) {
+	if (placeholders.size() == 0) {
 		return;
 	}
 	List<PropertyInfo> props;
@@ -877,7 +877,7 @@ void JSScriptInstance::_resolve_onready() {
 	Map<StringName, String> paths;
 	script->_collect_onready_paths(paths);
 	for (Map<StringName, String>::Element *E = paths.front(); E; E = E->next()) {
-		Node *target = node->get_node_or_null(NodePath(E->get()));
+		Node *target = JS_NODE_GET_NODE_OR_NULL(node, NodePath(E->get()));
 		JSValue jval = target ? binder->wrap_object(target) : JS_NULL;
 		JS_SetPropertyStr(binder->ctx, js_obj, String(E->key()).utf8().get_data(), jval);
 	}
@@ -998,13 +998,13 @@ Variant JSScriptInstance::call(const StringName &p_method, const Variant **p_arg
 	Vector<JSValue> js_args;
 	js_args.resize(p_argcount);
 	for (int i = 0; i < p_argcount; i++) {
-		js_args.write[i] = binder->variant_to_js(*p_args[i]);
+		js_args.ptrw()[i] = binder->variant_to_js(*p_args[i]);
 	}
 
 	JSValue res = JS_Call(binder->ctx, fn, js_obj, p_argcount, js_args.ptrw());
 	JS_FreeValue(binder->ctx, fn);
 	for (int i = 0; i < p_argcount; i++) {
-		JS_FreeValue(binder->ctx, js_args.write[i]);
+		JS_FreeValue(binder->ctx, js_args.ptrw()[i]);
 	}
 
 	if (JS_IsException(res)) {
@@ -1132,7 +1132,7 @@ RES ResourceFormatLoaderJSScript::load(const String &p_path, const String &p_ori
 		Vector<uint8_t> buf;
 		buf.resize(len + 1);
 		fa->get_buffer(buf.ptrw(), len);
-		buf.write[len] = 0;
+		buf.ptrw()[len] = 0;
 		memdelete(fa);
 		String src;
 		src.parse_utf8((const char *)buf.ptr(), len);
@@ -1230,7 +1230,7 @@ RES ResourceFormatLoaderTSScript::load(const String &p_path, const String &p_ori
 	Vector<uint8_t> buf;
 	buf.resize(len + 1);
 	fa->get_buffer(buf.ptrw(), len);
-	buf.write[len] = 0;
+	buf.ptrw()[len] = 0;
 	memdelete(fa);
 
 	String src;

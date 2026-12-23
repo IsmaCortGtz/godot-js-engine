@@ -86,7 +86,7 @@ void JSScriptLanguage::frame() {
 }
 
 Error JSScriptLanguage::execute_file(const String &p_path) {
-	Ref<Script> scr = ResourceLoader::load(p_path);
+	Ref<JSScript> scr = ResourceLoader::load(p_path);
 	if (scr.is_null() || !scr->is_valid()) {
 		return ERR_CANT_OPEN;
 	}
@@ -241,7 +241,7 @@ void JSScriptLanguage::auto_indent_code(String &p_code, int p_from_line, int p_t
 			for (int t = 0; t < indent; t++) {
 				tabs += "\t";
 			}
-			lines.write[i] = tabs + trimmed;
+			lines.ptrw()[i] = tabs + trimmed;
 		}
 		for (int c = 0; c < trimmed.length(); c++) {
 			if (trimmed[c] == '{') {
@@ -296,12 +296,6 @@ void JSScriptLanguage::get_public_constants(List<Pair<String, Variant>> *p_const
 	p_constants->push_back(Pair<String, Variant>("INF", Math_INF));
 	p_constants->push_back(Pair<String, Variant>("NAN", Math_NAN));
 }
-
-#if !JS_HAS_OBJECT_SET_INSTANCE_BINDING
-void *JSScriptLanguage::alloc_instance_binding_data(Object *p_object) {
-	return p_object ? reinterpret_cast<void *>(static_cast<uintptr_t>(p_object->get_instance_id())) : nullptr;
-}
-#endif
 
 void JSScriptLanguage::free_instance_binding_data(void *p_data) {
 	if (binder) {

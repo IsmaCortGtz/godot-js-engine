@@ -101,11 +101,7 @@ public:
 	virtual int profiling_get_accumulated_data(ProfilingInfo *p_info_arr, int p_info_max) { return 0; }
 	virtual int profiling_get_frame_data(ProfilingInfo *p_info_arr, int p_info_max) { return 0; }
 
-#if JS_HAS_OBJECT_SET_INSTANCE_BINDING
 	virtual void *alloc_instance_binding_data(Object *p_object) { return nullptr; }
-#else
-	virtual void *alloc_instance_binding_data(Object *p_object);
-#endif
 	virtual void free_instance_binding_data(void *p_data);
 	virtual void refcount_incremented_instance_binding(Object *p_object);
 	virtual bool refcount_decremented_instance_binding(Object *p_object);

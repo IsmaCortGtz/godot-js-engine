@@ -133,6 +133,10 @@ typedef ScriptInstance::RPCMode JS_RPCMode;
 // String Helper
 // ============================================================================
 
+static _FORCE_INLINE_ String js_substr_from(const String &p_str, int p_from) {
+	return p_str.substr(p_from, p_str.length() - p_from);
+}
+
 static _FORCE_INLINE_ String js_trim_prefix(const String &p_str, const String &p_prefix) {
 #if VERSION_MINOR >= 1
 	return p_str.trim_prefix(p_prefix);
@@ -147,6 +151,29 @@ static _FORCE_INLINE_ String js_trim_prefix(const String &p_str, const String &p
 // ============================================================================
 // Math Fallbacks
 // ============================================================================
+
+static _FORCE_INLINE_ int64_t js_posmod(int64_t p_x, int64_t p_y) {
+#if VERSION_MINOR >= 2
+	return Math::posmod(p_x, p_y);
+#else
+	if (p_y == 0) {
+		return 0;
+	}
+	int64_t value = p_x % p_y;
+	if ((value < 0 && p_y > 0) || (value > 0 && p_y < 0)) {
+		value += p_y;
+	}
+	return value;
+#endif
+}
+
+static _FORCE_INLINE_ bool js_is_zero_approx(double p_s) {
+#if VERSION_MINOR >= 2
+	return Math::is_zero_approx(p_s);
+#else
+	return Math::absd(p_s) < CMP_EPSILON;
+#endif
+}
 
 static _FORCE_INLINE_ double js_lerp_angle(double p_from, double p_to, double p_weight) {
 #if VERSION_MINOR >= 2
@@ -181,6 +208,34 @@ static _FORCE_INLINE_ double js_smoothstep(double p_from, double p_to, double p_
 // ============================================================================
 // Variant Helpers
 // ============================================================================
+
+#if VERSION_MINOR >= 1
+#define JS_NODE_GET_NODE_OR_NULL(m_node, m_path) ((m_node)->get_node_or_null(m_path))
+#else
+#define JS_NODE_GET_NODE_OR_NULL(m_node, m_path) (((m_node) && (m_node)->has_node(m_path)) ? (m_node)->get_node(m_path) : nullptr)
+#endif
+
+static _FORCE_INLINE_ String js_object_to_string(Object *p_obj) {
+#if VERSION_MINOR >= 2
+	return p_obj->to_string();
+#else
+	if (!p_obj) {
+		return String("[null]");
+	}
+	return "[" + p_obj->get_class() + ":" + itos(p_obj->get_instance_id()) + "]";
+#endif
+}
+
+static _FORCE_INLINE_ bool js_object_has_signal(Object *p_obj, const StringName &p_signal) {
+#if VERSION_MINOR >= 2
+	return p_obj->has_signal(p_signal);
+#else
+	if (ClassDB::has_signal(p_obj->get_class_name(), p_signal)) {
+		return true;
+	}
+	return (bool)p_obj->call("has_user_signal", p_signal);
+#endif
+}
 
 static _FORCE_INLINE_ bool js_variant_is_instance_valid(const Variant &p_v) {
 #if VERSION_MINOR >= 4
@@ -303,9 +358,9 @@ static inline void js_get_variant_constants(Variant::Type p_vt, List<Pair<String
 		} break;
 		case Variant::TRANSFORM: {
 			r_consts->push_back(Pair<StringName, Variant>("IDENTITY", Transform()));
-			r_consts->push_back(Pair<StringName, Variant>("FLIP_X", Transform(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)));
-			r_consts->push_back(Pair<StringName, Variant>("FLIP_Y", Transform(1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0)));
-			r_consts->push_back(Pair<StringName, Variant>("FLIP_Z", Transform(1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)));
+			r_consts->push_back(Pair<StringName, Variant>("FLIP_X", Transform(Basis(-1, 0, 0, 0, 1, 0, 0, 0, 1), Vector3(0, 0, 0))));
+			r_consts->push_back(Pair<StringName, Variant>("FLIP_Y", Transform(Basis(1, 0, 0, 0, -1, 0, 0, 0, 1), Vector3(0, 0, 0))));
+			r_consts->push_back(Pair<StringName, Variant>("FLIP_Z", Transform(Basis(1, 0, 0, 0, 1, 0, 0, 0, -1), Vector3(0, 0, 0))));
 		} break;
 		case Variant::QUAT: {
 			r_consts->push_back(Pair<StringName, Variant>("IDENTITY", Quat()));
@@ -331,7 +386,7 @@ static inline void js_get_variant_constants(Variant::Type p_vt, List<Pair<String
 				"palevioletred", "papayawhip", "peachpuff", "peru", "pink", "plum", "powderblue", "purple",
 				"rebeccapurple", "red", "rosybrown", "royalblue", "saddlebrown", "salmon", "sandybrown",
 				"seagreen", "seashell", "sienna", "silver", "skyblue", "slateblue", "slategray", "snow",
-				"springgreen", "steelblue", "tan", "teal", "thistle", "tomato", "transparent", "turquoise",
+				"springgreen", "steelblue", "tan", "teal", "thistle", "tomato", "turquoise",
 				"violet", "webgray", "webgreen", "webmaroon", "webpurple", "wheat", "white", "whitesmoke",
 				"yellow", "yellowgreen",
 				nullptr
@@ -339,6 +394,8 @@ static inline void js_get_variant_constants(Variant::Type p_vt, List<Pair<String
 			for (int i = 0; color_names[i]; i++) {
 				r_consts->push_back(Pair<StringName, Variant>(color_names[i], Color::named(color_names[i])));
 			}
+			// Color::named("transparent") does not exist in Godot 3.0.
+			r_consts->push_back(Pair<StringName, Variant>("transparent", Color(1, 1, 1, 0)));
 		} break;
 		default:
 			break;

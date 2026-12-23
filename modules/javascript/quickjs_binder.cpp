@@ -999,15 +999,11 @@ JSValue QuickJSBinder::wrap_object_with_proto(Object *p_obj, JSValueConst p_prot
 
 	if (id != 0) {
 		live_bindings[id] = binding;
-		if (language_index >= 0) {
 #if JS_HAS_OBJECT_SET_INSTANCE_BINDING
-			if (!p_obj->has_script_instance_binding(language_index)) {
-				p_obj->set_script_instance_binding(language_index, reinterpret_cast<void *>(static_cast<uintptr_t>(id)));
-			}
-#else
-			p_obj->get_script_instance_binding(language_index);
-#endif
+		if (language_index >= 0 && !p_obj->has_script_instance_binding(language_index)) {
+			p_obj->set_script_instance_binding(language_index, reinterpret_cast<void *>(static_cast<uintptr_t>(id)));
 		}
+#endif
 	}
 
 	return js_obj;
@@ -1065,8 +1061,8 @@ JSValue QuickJSBinder::wrap_object(Object *p_obj) {
 						Vector<const Variant *> ptrs;
 						ptrs.resize(argc);
 						for (int i = 0; i < argc; i++) {
-							args.write[i] = b->js_to_variant(argv[i]);
-							ptrs.write[i] = &args[i];
+							args.ptrw()[i] = b->js_to_variant(argv[i]);
+							ptrs.ptrw()[i] = &args[i];
 						}
 						Variant::CallError ce;
 						Variant ret = o->call(mn, ptrs.ptrw(), argc, ce);
@@ -1239,8 +1235,8 @@ static JSValue _variant_ctor(JSContext *ctx, JSValueConst new_target, int argc, 
 	Vector<const Variant *> ptrs;
 	ptrs.resize(argc);
 	for (int i = 0; i < argc; i++) {
-		args.write[i] = binder->js_to_variant(argv[i]);
-		ptrs.write[i] = &args[i];
+		args.ptrw()[i] = binder->js_to_variant(argv[i]);
+		ptrs.ptrw()[i] = &args[i];
 	}
 
 	Variant::CallError ce;
@@ -1264,8 +1260,8 @@ static JSValue _variant_method_call(JSContext *ctx, JSValueConst this_val, int a
 	Vector<const Variant *> ptrs;
 	ptrs.resize(argc);
 	for (int i = 0; i < argc; i++) {
-		args.write[i] = binder->js_to_variant(argv[i]);
-		ptrs.write[i] = &args[i];
+		args.ptrw()[i] = binder->js_to_variant(argv[i]);
+		ptrs.ptrw()[i] = &args[i];
 	}
 
 	Variant::CallError ce;
@@ -1632,8 +1628,8 @@ static JSValue _class_method_call(JSContext *ctx, JSValueConst this_val, int arg
 			PropertyInfo pi = md->bind->get_argument_info(i);
 			hint = pi.type;
 		}
-		args.write[i] = binder->js_to_variant(argv[i], hint);
-		ptrs.write[i] = &args[i];
+		args.ptrw()[i] = binder->js_to_variant(argv[i], hint);
+		ptrs.ptrw()[i] = &args[i];
 	}
 
 	Variant::CallError ce;
@@ -1686,7 +1682,7 @@ static JSValue _node_dollar_helper(JSContext *ctx, JSValueConst this_val, int ar
 		return JS_NULL;
 	}
 	NodePath np(js_to_godot_string(ctx, argv[0]));
-	Node *child = node->get_node_or_null(np);
+	Node *child = JS_NODE_GET_NODE_OR_NULL(node, np);
 	return child ? binder->wrap_object(child) : JS_NULL;
 }
 
@@ -1724,7 +1720,7 @@ static JSValue _obj_to_string_helper(JSContext *ctx, JSValueConst this_val, int 
 	if (!obj) {
 		return godot_string_to_js(ctx, "[Freed Object]");
 	}
-	return godot_string_to_js(ctx, obj->to_string());
+	return godot_string_to_js(ctx, js_object_to_string(obj));
 }
 
 static void _topo_sort_class(const StringName &p_cls, Set<StringName> &r_visited, Vector<StringName> &r_sorted) {
@@ -1757,7 +1753,7 @@ void QuickJSBinder::register_class_db() {
 		if (ClassDB::get_api_type(cls) == ClassDB::API_NONE) {
 			continue;
 		}
-		String exposed_str = cls_str.begins_with("_") ? cls_str.substr(1) : cls_str;
+		String exposed_str = cls_str.begins_with("_") ? js_substr_from(cls_str, 1) : cls_str;
 		CharString exposed_utf8 = exposed_str.utf8();
 
 		CharString cls_utf8 = cls_str.utf8();
@@ -1964,8 +1960,8 @@ static JSValue _builtin_func_call(JSContext *ctx, JSValueConst this_val, int arg
 	Vector<const Variant *> ptrs;
 	ptrs.resize(argc);
 	for (int i = 0; i < argc; i++) {
-		args.write[i] = binder->js_to_variant(argv[i]);
-		ptrs.write[i] = &args[i];
+		args.ptrw()[i] = binder->js_to_variant(argv[i]);
+		ptrs.ptrw()[i] = &args[i];
 	}
 
 	Variant ret;
@@ -2299,7 +2295,7 @@ char *QuickJSBinder::module_normalize(JSContext *p_ctx, const char *p_base_name,
 		String dir = base.get_base_dir();
 		if (dir.begins_with("res://") || dir.begins_with("user://")) {
 			String scheme = dir.begins_with("res://") ? "res://" : "user://";
-			String rel = dir.substr(scheme.length()).plus_file(name).simplify_path();
+			String rel = js_substr_from(dir, scheme.length()).plus_file(name).simplify_path();
 			resolved = scheme + rel;
 		} else {
 			resolved = dir.plus_file(name).simplify_path();
@@ -2363,7 +2359,7 @@ JSModuleDef *QuickJSBinder::module_loader(JSContext *p_ctx, const char *p_name, 
 	Vector<uint8_t> buf;
 	buf.resize(len + 1);
 	fa->get_buffer(buf.ptrw(), len);
-	buf.write[len] = 0;
+	buf.ptrw()[len] = 0;
 	memdelete(fa);
 
 	String src;

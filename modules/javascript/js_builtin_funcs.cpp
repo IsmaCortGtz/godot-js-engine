@@ -207,7 +207,7 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			break;
 		case MATH_POSMOD:
 			JS_BF_NEED_ARGS(2);
-			r_ret = Math::posmod((int64_t)*p_args[0], (int64_t)*p_args[1]);
+			r_ret = js_posmod((int64_t)*p_args[0], (int64_t)*p_args[1]);
 			break;
 		case MATH_FLOOR:
 			JS_BF_NEED_ARGS(1);
@@ -266,7 +266,7 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			break;
 		case MATH_ISZEROAPPROX:
 			JS_BF_NEED_ARGS(1);
-			r_ret = Math::is_zero_approx((double)*p_args[0]);
+			r_ret = js_is_zero_approx((double)*p_args[0]);
 			break;
 		case MATH_EASE:
 			JS_BF_NEED_ARGS(2);
