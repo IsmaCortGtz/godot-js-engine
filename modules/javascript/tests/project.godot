@@ -1,0 +1,12 @@
+; Engine configuration file.
+
+config_version=4
+
+[application]
+
+config/name="QuickJS JS/TS Verification Suite"
+run/main_scene="res://Main.tscn"
+
+[autoload]
+
+TSAutoload="*res://ts_autoload.ts"
