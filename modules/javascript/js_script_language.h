@@ -32,6 +32,7 @@
 #define JS_SCRIPT_LANGUAGE_H
 
 #include "core/script_language.h"
+#include "js_compat.h"
 #include "quickjs_binder.h"
 
 class JSScriptLanguage : public ScriptLanguage {
@@ -57,7 +58,11 @@ public:
 	virtual Ref<Script> get_template(const String &p_class_name, const String &p_base_class_name) const;
 	virtual void make_template(const String &p_class_name, const String &p_base_class_name, Ref<Script> &p_script);
 	virtual bool is_using_templates() { return true; }
+#if JS_HAS_VALIDATE_WARNINGS
 	virtual bool validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path = "", List<String> *r_functions = nullptr, List<Warning> *r_warnings = nullptr, Set<int> *r_safe_lines = nullptr) const;
+#else
+	virtual bool validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path = "", List<String> *r_functions = nullptr) const;
+#endif
 	virtual Script *create_script() const;
 	virtual bool has_named_classes() const { return true; }
 	virtual bool supports_builtin_mode() const { return false; }
@@ -65,7 +70,11 @@ public:
 	virtual int find_function(const String &p_function, const String &p_code) const;
 	virtual String make_function(const String &p_class, const String &p_name, const PoolStringArray &p_args) const;
 
+#if JS_HAS_COMPLETION_OPTION
 	virtual Error complete_code(const String &p_code, const String &p_path, Object *p_owner, List<ScriptCodeCompletionOption> *r_options, bool &r_force, String &r_call_hint);
+#else
+	virtual Error complete_code(const String &p_code, const String &p_path, Object *p_owner, List<String> *r_options, bool &r_force, String &r_call_hint);
+#endif
 	virtual Error lookup_code(const String &p_code, const String &p_symbol, const String &p_path, Object *p_owner, LookupResult &r_result);
 	virtual void auto_indent_code(String &p_code, int p_from_line, int p_to_line) const;
 	virtual void add_global_constant(const StringName &p_variable, const Variant &p_value);
@@ -92,7 +101,11 @@ public:
 	virtual int profiling_get_accumulated_data(ProfilingInfo *p_info_arr, int p_info_max) { return 0; }
 	virtual int profiling_get_frame_data(ProfilingInfo *p_info_arr, int p_info_max) { return 0; }
 
+#if JS_HAS_OBJECT_SET_INSTANCE_BINDING
 	virtual void *alloc_instance_binding_data(Object *p_object) { return nullptr; }
+#else
+	virtual void *alloc_instance_binding_data(Object *p_object);
+#endif
 	virtual void free_instance_binding_data(void *p_data);
 	virtual void refcount_incremented_instance_binding(Object *p_object);
 	virtual bool refcount_decremented_instance_binding(Object *p_object);
@@ -122,7 +135,11 @@ public:
 
 	virtual void get_reserved_words(List<String> *p_words) const;
 	virtual Ref<Script> get_template(const String &p_class_name, const String &p_base_class_name) const;
+#if JS_HAS_VALIDATE_WARNINGS
 	virtual bool validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path = "", List<String> *r_functions = nullptr, List<Warning> *r_warnings = nullptr, Set<int> *r_safe_lines = nullptr) const;
+#else
+	virtual bool validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path = "", List<String> *r_functions = nullptr) const;
+#endif
 	virtual Script *create_script() const;
 	virtual String make_function(const String &p_class, const String &p_name, const PoolStringArray &p_args) const;
 
@@ -132,7 +149,11 @@ public:
 	virtual void refcount_incremented_instance_binding(Object *p_object) {}
 	virtual bool refcount_decremented_instance_binding(Object *p_object) { return true; }
 
+#if JS_HAS_COMPLETION_OPTION
 	virtual Error complete_code(const String &p_code, const String &p_path, Object *p_owner, List<ScriptCodeCompletionOption> *r_options, bool &r_force, String &r_call_hint);
+#else
+	virtual Error complete_code(const String &p_code, const String &p_path, Object *p_owner, List<String> *r_options, bool &r_force, String &r_call_hint);
+#endif
 	virtual void get_recognized_extensions(List<String> *p_extensions) const;
 	virtual bool handles_global_class_type(const String &p_type) const;
 

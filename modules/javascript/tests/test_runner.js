@@ -228,7 +228,8 @@ export default class TestRunner extends Node2D {
             this.assert(this.timer_fired, "setTimeout fired");
             this.assert(this.async_done, "async to_signal completed");
             console.log(`=== Suite Finished: ${this.passed} passed, ${this.failed} failed ===`);
-            this.get_tree().quit(this.failed === 0 ? 0 : 1);
+            OS.set_exit_code(this.failed === 0 ? 0 : 1);
+            this.get_tree().quit();
         }
     }
 }

@@ -38,6 +38,7 @@
 #include "core/string_builder.h"
 #include "core/variant.h"
 #include "js_builtin_funcs.h"
+#include "js_compat.h"
 #include "quickjs_binder.h"
 
 static String _ts_safe_ident(const String &p_name) {
@@ -310,11 +311,11 @@ Error DTSGenerator::generate(const String &p_output_path) {
 		sb.append(tname);
 		sb.append(";\n    toString(): string;\n");
 
-		List<StringName> consts;
-		Variant::get_constants_for_type(vt, &consts);
-		for (List<StringName>::Element *E = consts.front(); E; E = E->next()) {
+		List<Pair<StringName, Variant>> consts;
+		js_get_variant_constants(vt, &consts);
+		for (List<Pair<StringName, Variant>>::Element *E = consts.front(); E; E = E->next()) {
 			sb.append("    static readonly ");
-			sb.append(E->get());
+			sb.append(E->get().first);
 			sb.append(": ");
 			sb.append(tname);
 			sb.append(";\n");

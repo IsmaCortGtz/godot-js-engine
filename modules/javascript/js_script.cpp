@@ -449,7 +449,7 @@ void JSScript::_extract_metadata() {
 				int32_t mode = 0;
 				JS_ToInt32(ctx, &mode, v_val);
 				JS_FreeValue(ctx, v_val);
-				rpc_modes[mname] = (MultiplayerAPI::RPCMode)mode;
+				rpc_modes[mname] = (JS_RPCMode)mode;
 			}
 			JS_FreePropertyEnum(ctx, tab, count);
 		}
@@ -469,7 +469,7 @@ void JSScript::_extract_metadata() {
 				int32_t mode = 0;
 				JS_ToInt32(ctx, &mode, v_val);
 				JS_FreeValue(ctx, v_val);
-				rset_modes[pname] = (MultiplayerAPI::RPCMode)mode;
+				rset_modes[pname] = (JS_RPCMode)mode;
 			}
 			JS_FreePropertyEnum(ctx, tab, count);
 		}
@@ -563,20 +563,20 @@ Error JSScript::reload(bool p_keep_state) {
 
 	if (has_bytecode) {
 		if (!binder->eval_bytecode_module(bytecode.ptr(), bytecode.size(), script_path, module_ns, err_msg)) {
-			ERR_PRINT(vformat("JS bytecode error in '%s': %s", script_path, err_msg));
+			JS_ERR_PRINT(vformat("JS bytecode error in '%s': %s", script_path, err_msg));
 			return ERR_PARSE_ERROR;
 		}
 	} else {
 		String js_code = source;
 		if (is_typescript()) {
 			if (!TSTranspiler::transpile(source, js_code, err_msg, err_line)) {
-				ERR_PRINT(vformat("TS transpile error in '%s' line %d: %s", script_path, err_line, err_msg));
+				JS_ERR_PRINT(vformat("TS transpile error in '%s' line %d: %s", script_path, err_line, err_msg));
 				return ERR_PARSE_ERROR;
 			}
 		}
 
 		if (!binder->compile_and_eval_module(js_code, script_path, module_ns, err_msg, err_line, err_col)) {
-			ERR_PRINT(vformat("JS/TS error in '%s' (line %d, col %d): %s", script_path, err_line, err_col, err_msg));
+			JS_ERR_PRINT(vformat("JS/TS error in '%s' (line %d, col %d): %s", script_path, err_line, err_col, err_msg));
 			return ERR_PARSE_ERROR;
 		}
 	}
@@ -1072,27 +1072,27 @@ bool JSScriptInstance::refcount_decremented() {
 	return true;
 }
 
-MultiplayerAPI::RPCMode JSScriptInstance::get_rpc_mode(const StringName &p_method) const {
+JS_RPCMode JSScriptInstance::get_rpc_mode(const StringName &p_method) const {
 	if (script.is_valid()) {
-		const Map<StringName, MultiplayerAPI::RPCMode>::Element *E = script->rpc_modes.find(p_method);
+		const Map<StringName, JS_RPCMode>::Element *E = script->rpc_modes.find(p_method);
 		if (E) {
 			return E->get();
 		}
 		if (script->base_script.is_valid()) {
-			return script->base_script->rpc_modes.has(p_method) ? script->base_script->rpc_modes[p_method] : MultiplayerAPI::RPC_MODE_DISABLED;
+			return script->base_script->rpc_modes.has(p_method) ? script->base_script->rpc_modes[p_method] : JS_RPC_MODE_DISABLED;
 		}
 	}
-	return MultiplayerAPI::RPC_MODE_DISABLED;
+	return JS_RPC_MODE_DISABLED;
 }
 
-MultiplayerAPI::RPCMode JSScriptInstance::get_rset_mode(const StringName &p_variable) const {
+JS_RPCMode JSScriptInstance::get_rset_mode(const StringName &p_variable) const {
 	if (script.is_valid()) {
-		const Map<StringName, MultiplayerAPI::RPCMode>::Element *E = script->rset_modes.find(p_variable);
+		const Map<StringName, JS_RPCMode>::Element *E = script->rset_modes.find(p_variable);
 		if (E) {
 			return E->get();
 		}
 	}
-	return MultiplayerAPI::RPC_MODE_DISABLED;
+	return JS_RPC_MODE_DISABLED;
 }
 
 ScriptLanguage *JSScriptInstance::get_language() {
@@ -1103,7 +1103,11 @@ ScriptLanguage *JSScriptInstance::get_language() {
 // ResourceFormatLoader / Saver for JSScript (.js, .mjs, .jsc)
 // ============================================================================
 
+#if JS_HAS_RES_LOAD_NO_SUBRESOURCE_CACHE
 RES ResourceFormatLoaderJSScript::load(const String &p_path, const String &p_original_path, Error *r_error, bool p_no_subresource_cache) {
+#else
+RES ResourceFormatLoaderJSScript::load(const String &p_path, const String &p_original_path, Error *r_error) {
+#endif
 	if (r_error) {
 		*r_error = ERR_FILE_CANT_OPEN;
 	}
@@ -1202,7 +1206,11 @@ bool ResourceFormatSaverJSScript::recognize(const RES &p_resource) const {
 // ResourceFormatLoader / Saver for TSScript (.ts, .mts — ignores .d.ts!)
 // ============================================================================
 
+#if JS_HAS_RES_LOAD_NO_SUBRESOURCE_CACHE
 RES ResourceFormatLoaderTSScript::load(const String &p_path, const String &p_original_path, Error *r_error, bool p_no_subresource_cache) {
+#else
+RES ResourceFormatLoaderTSScript::load(const String &p_path, const String &p_original_path, Error *r_error) {
+#endif
 	if (p_path.ends_with(".d.ts")) {
 		if (r_error) {
 			*r_error = ERR_FILE_UNRECOGNIZED;

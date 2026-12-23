@@ -164,7 +164,30 @@ static String _var_type_to_display_type(const PropertyInfo &p_pi) {
 	}
 }
 
+#if !JS_HAS_COMPLETION_OPTION
+struct ScriptCodeCompletionOption {
+	enum Kind {
+		KIND_CLASS,
+		KIND_FUNCTION,
+		KIND_SIGNAL,
+		KIND_VARIABLE,
+		KIND_MEMBER,
+		KIND_ENUM,
+		KIND_CONSTANT,
+		KIND_NODE_PATH,
+		KIND_FILE_PATH,
+		KIND_PLAIN_TEXT
+	};
+	Kind kind;
+	String display;
+	String insert_text;
+	ScriptCodeCompletionOption() :
+			kind(KIND_PLAIN_TEXT) {}
+};
+#endif
+
 struct CompletionAdder {
+#if JS_HAS_COMPLETION_OPTION
 	List<ScriptCodeCompletionOption> *out;
 	Set<String> seen;
 
@@ -182,6 +205,21 @@ struct CompletionAdder {
 		opt.kind = p_kind;
 		out->push_back(opt);
 	}
+#else
+	List<String> *out;
+	Set<String> seen;
+
+	CompletionAdder(List<String> *p_out) :
+			out(p_out) {}
+
+	void add(const String &p_display, const String &p_insert, ScriptCodeCompletionOption::Kind p_kind) {
+		if (p_display.empty() || seen.has(p_display)) {
+			return;
+		}
+		seen.insert(p_display);
+		out->push_back(p_insert);
+	}
+#endif
 
 	void add_func(const String &p_name, int p_arg_count = 1) {
 		add(p_name, p_arg_count == 0 ? (p_name + "()") : (p_name + "("), ScriptCodeCompletionOption::KIND_FUNCTION);
@@ -1333,10 +1371,10 @@ static void _add_variant_instance_members(Variant::Type p_vt, CompletionAdder &a
 }
 
 static void _add_variant_static_members(Variant::Type p_vt, CompletionAdder &a) {
-	List<StringName> consts;
-	Variant::get_constants_for_type(p_vt, &consts);
-	for (List<StringName>::Element *E = consts.front(); E; E = E->next()) {
-		a.add_simple(E->get(), ScriptCodeCompletionOption::KIND_CONSTANT);
+	List<Pair<StringName, Variant>> consts;
+	js_get_variant_constants(p_vt, &consts);
+	for (List<Pair<StringName, Variant>>::Element *E = consts.front(); E; E = E->next()) {
+		a.add_simple(E->get().first, ScriptCodeCompletionOption::KIND_CONSTANT);
 	}
 }
 
@@ -1403,7 +1441,11 @@ Error JSCodeCompletion::complete(
 		const String &p_path,
 		Object *p_owner,
 		bool p_is_ts,
+#if JS_HAS_COMPLETION_OPTION
 		List<ScriptCodeCompletionOption> *r_options,
+#else
+		List<String> *r_options,
+#endif
 		bool &r_force,
 		String &r_call_hint) {
 
@@ -1813,7 +1855,7 @@ Error JSCodeCompletion::lookup(
 	String gcls = _resolve_godot_class(p_symbol);
 	if (!gcls.empty()) {
 		r_result.type = ScriptLanguage::LookupResult::RESULT_CLASS;
-		r_result.class_name = gcls.trim_prefix("_");
+		r_result.class_name = js_trim_prefix(gcls, "_");
 		return OK;
 	}
 	if (_find_variant_type(p_symbol) != Variant::NIL) {
@@ -1838,13 +1880,13 @@ Error JSCodeCompletion::lookup(
 	if (!bcls.empty()) {
 		if (ClassDB::has_method(bcls, p_symbol)) {
 			r_result.type = ScriptLanguage::LookupResult::RESULT_CLASS_METHOD;
-			r_result.class_name = bcls.trim_prefix("_");
+			r_result.class_name = js_trim_prefix(bcls, "_");
 			r_result.class_member = p_symbol;
 			return OK;
 		}
 		if (ClassDB::has_property(bcls, p_symbol)) {
 			r_result.type = ScriptLanguage::LookupResult::RESULT_CLASS_PROPERTY;
-			r_result.class_name = bcls.trim_prefix("_");
+			r_result.class_name = js_trim_prefix(bcls, "_");
 			r_result.class_member = p_symbol;
 			return OK;
 		}
@@ -1852,7 +1894,7 @@ Error JSCodeCompletion::lookup(
 		ClassDB::get_integer_constant(bcls, p_symbol, &ok);
 		if (ok) {
 			r_result.type = ScriptLanguage::LookupResult::RESULT_CLASS_CONSTANT;
-			r_result.class_name = bcls.trim_prefix("_");
+			r_result.class_name = js_trim_prefix(bcls, "_");
 			r_result.class_member = p_symbol;
 			return OK;
 		}

@@ -31,6 +31,9 @@
 #ifndef JS_HIGHLIGHTER_H
 #define JS_HIGHLIGHTER_H
 
+#include "../js_compat.h"
+
+#if JS_HAS_SYNTAX_HIGHLIGHTER
 #include "scene/gui/text_edit.h"
 
 class JSSyntaxHighlighter : public SyntaxHighlighter {
@@ -54,8 +57,13 @@ public:
 	virtual void _update_cache();
 	virtual Map<int, TextEdit::HighlighterInfo> _get_line_syntax_highlighting(int p_line);
 
+#if VERSION_MINOR == 1
+	virtual String get_name() { return "JavaScript / TypeScript"; }
+#else
 	virtual String get_name() const { return "JavaScript / TypeScript"; }
+#endif
 	virtual List<String> get_supported_languages();
 };
+#endif // JS_HAS_SYNTAX_HIGHLIGHTER
 
 #endif // JS_HIGHLIGHTER_H

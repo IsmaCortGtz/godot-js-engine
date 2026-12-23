@@ -168,7 +168,11 @@ void JSScriptLanguage::make_template(const String &p_class_name, const String &p
 	}
 }
 
+#if JS_HAS_VALIDATE_WARNINGS
 bool JSScriptLanguage::validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path, List<String> *r_functions, List<Warning> *r_warnings, Set<int> *r_safe_lines) const {
+#else
+bool JSScriptLanguage::validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path, List<String> *r_functions) const {
+#endif
 	QuickJSBinder *b = QuickJSBinder::get_singleton();
 	if (!b || !b->is_initialized()) {
 		return true;
@@ -209,7 +213,11 @@ String JSScriptLanguage::make_function(const String &p_class, const String &p_na
 	return s;
 }
 
+#if JS_HAS_COMPLETION_OPTION
 Error JSScriptLanguage::complete_code(const String &p_code, const String &p_path, Object *p_owner, List<ScriptCodeCompletionOption> *r_options, bool &r_force, String &r_call_hint) {
+#else
+Error JSScriptLanguage::complete_code(const String &p_code, const String &p_path, Object *p_owner, List<String> *r_options, bool &r_force, String &r_call_hint) {
+#endif
 	return JSCodeCompletion::complete(p_code, p_path, p_owner, false, r_options, r_force, r_call_hint);
 }
 
@@ -288,6 +296,12 @@ void JSScriptLanguage::get_public_constants(List<Pair<String, Variant>> *p_const
 	p_constants->push_back(Pair<String, Variant>("INF", Math_INF));
 	p_constants->push_back(Pair<String, Variant>("NAN", Math_NAN));
 }
+
+#if !JS_HAS_OBJECT_SET_INSTANCE_BINDING
+void *JSScriptLanguage::alloc_instance_binding_data(Object *p_object) {
+	return p_object ? reinterpret_cast<void *>(static_cast<uintptr_t>(p_object->get_instance_id())) : nullptr;
+}
+#endif
 
 void JSScriptLanguage::free_instance_binding_data(void *p_data) {
 	if (binder) {
@@ -441,7 +455,11 @@ Ref<Script> TSScriptLanguage::get_template(const String &p_class_name, const Str
 	return scr;
 }
 
+#if JS_HAS_VALIDATE_WARNINGS
 bool TSScriptLanguage::validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path, List<String> *r_functions, List<Warning> *r_warnings, Set<int> *r_safe_lines) const {
+#else
+bool TSScriptLanguage::validate(const String &p_script, int &r_line_error, int &r_col_error, String &r_test_error, const String &p_path, List<String> *r_functions) const {
+#endif
 	QuickJSBinder *b = QuickJSBinder::get_singleton();
 	if (!b || !b->is_initialized()) {
 		return true;
@@ -471,7 +489,11 @@ String TSScriptLanguage::make_function(const String &p_class, const String &p_na
 	return s;
 }
 
+#if JS_HAS_COMPLETION_OPTION
 Error TSScriptLanguage::complete_code(const String &p_code, const String &p_path, Object *p_owner, List<ScriptCodeCompletionOption> *r_options, bool &r_force, String &r_call_hint) {
+#else
+Error TSScriptLanguage::complete_code(const String &p_code, const String &p_path, Object *p_owner, List<String> *r_options, bool &r_force, String &r_call_hint) {
+#endif
 	return JSCodeCompletion::complete(p_code, p_path, p_owner, true, r_options, r_force, r_call_hint);
 }
 

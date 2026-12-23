@@ -30,6 +30,7 @@
 
 #include "js_highlighter.h"
 
+#if JS_HAS_SYNTAX_HIGHLIGHTER
 #include "core/class_db.h"
 #include "core/engine.h"
 #include "editor/editor_settings.h"
@@ -46,30 +47,34 @@ List<String> JSSyntaxHighlighter::get_supported_languages() {
 }
 
 void JSSyntaxHighlighter::_update_cache() {
-	font_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/text_color");
-	symbol_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/symbol_color");
-	keyword_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/keyword_color");
-	control_flow_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/control_flow_keyword_color");
-	function_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/function_color");
-	number_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/number_color");
-	comment_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/comment_color");
-	string_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/string_color");
-	base_type_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/base_type_color");
-	engine_type_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/engine_type_color");
-	user_type_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/user_type_color");
-	member_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/member_variable_color");
+	font_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/text_color");
+	symbol_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/symbol_color");
+	keyword_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/keyword_color");
+	control_flow_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/control_flow_keyword_color");
+	function_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/function_color");
+	number_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/number_color");
+	comment_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/comment_color");
+	string_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/string_color");
+	base_type_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/base_type_color");
+	engine_type_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/engine_type_color");
+	user_type_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/user_type_color");
+	member_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/member_variable_color");
 
 	const String text_editor_color_theme = EditorSettings::get_singleton()->get("text_editor/theme/color_theme");
 	const bool default_theme = text_editor_color_theme == "Default";
 
+#if VERSION_MINOR >= 1
 	if (default_theme || EditorSettings::get_singleton()->is_dark_theme()) {
+#else
+	if (default_theme) {
+#endif
 		function_definition_color = Color(0.4, 0.9, 1.0);
 	} else {
 		function_definition_color = Color(0.0, 0.65, 0.73);
 	}
 
 	if (EditorSettings::get_singleton()->has_setting("text_editor/highlighting/gdscript/function_definition_color")) {
-		function_definition_color = EDITOR_GET_CACHED(Color, "text_editor/highlighting/gdscript/function_definition_color");
+		function_definition_color = JS_EDITOR_GET_COLOR("text_editor/highlighting/gdscript/function_definition_color");
 	}
 }
 
@@ -436,3 +441,4 @@ Map<int, TextEdit::HighlighterInfo> JSSyntaxHighlighter::_get_line_syntax_highli
 
 	return color_map;
 }
+#endif // JS_HAS_SYNTAX_HIGHLIGHTER

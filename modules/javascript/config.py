@@ -1,4 +1,4 @@
-def can_build(env, platform):
+def can_build(*args):
     return True
 
 

@@ -33,13 +33,16 @@
 #include "core/class_db.h"
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
+#include "js_compat.h"
 #include "js_script.h"
 #include "js_script_language.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/editor_node.h"
 #include "editor/js_editor_plugin.h"
+#if JS_HAS_SYNTAX_HIGHLIGHTER
 #include "editor/js_highlighter.h"
+#endif
 #include "editor/plugins/script_editor_plugin.h"
 #endif
 
@@ -85,7 +88,9 @@ void register_javascript_types() {
 	ResourceSaver::add_resource_format_saver(resource_saver_ts);
 
 #ifdef TOOLS_ENABLED
+#if JS_HAS_SYNTAX_HIGHLIGHTER
 	ScriptEditor::register_create_syntax_highlighter_function(JSSyntaxHighlighter::create);
+#endif
 	EditorNode::add_init_callback(_js_editor_init);
 #endif
 }

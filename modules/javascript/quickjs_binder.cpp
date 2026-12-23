@@ -33,7 +33,6 @@
 #include "core/class_db.h"
 #include "core/engine.h"
 #include "core/global_constants.h"
-#include "core/io/multiplayer_api.h"
 #include "core/io/resource_loader.h"
 #include "core/math/math_defs.h"
 #include "core/object.h"
@@ -44,6 +43,7 @@
 #include "core/script_language.h"
 #include "dts_generator.h"
 #include "js_builtin_funcs.h"
+#include "js_compat.h"
 #include "js_script.h"
 #include "scene/main/node.h"
 #include "ts_transpiler.h"
@@ -251,7 +251,7 @@ void QuickJSBinder::initialize() {
 	ClassDB::register_virtual_class<JSSignalPromiseReceiver>();
 
 	rt = JS_NewRuntime();
-	ERR_FAIL_COND_MSG(!rt, "Failed to create QuickJS runtime.");
+	JS_ERR_FAIL_COND_MSG(!rt, "Failed to create QuickJS runtime.");
 	JS_SetRuntimeOpaque(rt, this);
 
 	// Disable tight memory limit; allow normal game allocations
@@ -260,7 +260,7 @@ void QuickJSBinder::initialize() {
 	JS_SetMaxStackSize(rt, 4 * 1024 * 1024);
 
 	ctx = JS_NewContext(rt);
-	ERR_FAIL_COND_MSG(!ctx, "Failed to create QuickJS context.");
+	JS_ERR_FAIL_COND_MSG(!ctx, "Failed to create QuickJS context.");
 	JS_SetContextOpaque(ctx, this);
 
 	// Module loader for ES modules ("godot", .ts, .js, .mts, .mjs, .jsc)
@@ -540,9 +540,9 @@ void QuickJSBinder::print_exception(JSContext *p_ctx, const String &p_context) {
 	String src;
 	String msg = format_exception(p_ctx, &line, &col, &src);
 	if (p_context.empty()) {
-		ERR_PRINT("JavaScript error: " + msg);
+		JS_ERR_PRINT("JavaScript error: " + msg);
 	} else {
-		ERR_PRINT("JavaScript error (" + p_context + "): " + msg);
+		JS_ERR_PRINT("JavaScript error (" + p_context + "): " + msg);
 	}
 }
 
@@ -999,8 +999,14 @@ JSValue QuickJSBinder::wrap_object_with_proto(Object *p_obj, JSValueConst p_prot
 
 	if (id != 0) {
 		live_bindings[id] = binding;
-		if (language_index >= 0 && !p_obj->has_script_instance_binding(language_index)) {
-			p_obj->set_script_instance_binding(language_index, reinterpret_cast<void *>(static_cast<uintptr_t>(id)));
+		if (language_index >= 0) {
+#if JS_HAS_OBJECT_SET_INSTANCE_BINDING
+			if (!p_obj->has_script_instance_binding(language_index)) {
+				p_obj->set_script_instance_binding(language_index, reinterpret_cast<void *>(static_cast<uintptr_t>(id)));
+			}
+#else
+			p_obj->get_script_instance_binding(language_index);
+#endif
 		}
 	}
 
@@ -1191,15 +1197,15 @@ void QuickJSBinder::register_global_constants() {
 		const char *name;
 		int val;
 	} rpc_consts[] = {
-		{ "RPC_MODE_DISABLED", MultiplayerAPI::RPC_MODE_DISABLED },
-		{ "RPC_MODE_REMOTE", MultiplayerAPI::RPC_MODE_REMOTE },
-		{ "RPC_MODE_MASTER", MultiplayerAPI::RPC_MODE_MASTER },
-		{ "RPC_MODE_PUPPET", MultiplayerAPI::RPC_MODE_PUPPET },
-		{ "RPC_MODE_SLAVE", MultiplayerAPI::RPC_MODE_SLAVE },
-		{ "RPC_MODE_REMOTESYNC", MultiplayerAPI::RPC_MODE_REMOTESYNC },
-		{ "RPC_MODE_SYNC", MultiplayerAPI::RPC_MODE_SYNC },
-		{ "RPC_MODE_MASTERSYNC", MultiplayerAPI::RPC_MODE_MASTERSYNC },
-		{ "RPC_MODE_PUPPETSYNC", MultiplayerAPI::RPC_MODE_PUPPETSYNC },
+		{ "RPC_MODE_DISABLED", JS_RPC_MODE_DISABLED },
+		{ "RPC_MODE_REMOTE", JS_RPC_MODE_REMOTE },
+		{ "RPC_MODE_MASTER", JS_RPC_MODE_MASTER },
+		{ "RPC_MODE_PUPPET", JS_RPC_MODE_PUPPET },
+		{ "RPC_MODE_SLAVE", JS_RPC_MODE_SLAVE },
+		{ "RPC_MODE_REMOTESYNC", JS_RPC_MODE_REMOTESYNC },
+		{ "RPC_MODE_SYNC", JS_RPC_MODE_SYNC },
+		{ "RPC_MODE_MASTERSYNC", JS_RPC_MODE_MASTERSYNC },
+		{ "RPC_MODE_PUPPETSYNC", JS_RPC_MODE_PUPPETSYNC },
 		{ nullptr, 0 }
 	};
 	for (int i = 0; rpc_consts[i].name; i++) {
@@ -1430,14 +1436,10 @@ void QuickJSBinder::register_variant_types() {
 		class_id_to_variant_type[cid] = vt;
 
 		// Bind ALL constants dynamically (e.g. Vector2.UP, Color.red, Transform.IDENTITY)
-		List<StringName> consts;
-		Variant::get_constants_for_type(vt, &consts);
-		for (List<StringName>::Element *E = consts.front(); E; E = E->next()) {
-			bool valid = false;
-			Variant cv = Variant::get_constant_value(vt, E->get(), &valid);
-			if (valid) {
-				JS_SetPropertyStr(ctx, ctor, String(E->get()).utf8().get_data(), variant_to_js(cv));
-			}
+		List<Pair<StringName, Variant>> consts;
+		js_get_variant_constants(vt, &consts);
+		for (List<Pair<StringName, Variant>>::Element *E = consts.front(); E; E = E->next()) {
+			JS_SetPropertyStr(ctx, ctor, String(E->get().first).utf8().get_data(), variant_to_js(E->get().second));
 		}
 
 		JS_SetPropertyStr(ctx, godot_namespace, tname_utf8.get_data(), JS_DupValue(ctx, ctor));
@@ -2095,11 +2097,11 @@ void QuickJSBinder::register_console() {
 	JS_SetPropertyStr(ctx, console, "info", JS_NewCFunction(ctx, log_fn, "info", 0));
 	JS_SetPropertyStr(ctx, console, "debug", JS_NewCFunction(ctx, log_fn, "debug", 0));
 	JS_SetPropertyStr(ctx, console, "warn", JS_NewCFunction(ctx, [](JSContext *c, JSValueConst, int argc, JSValueConst *argv) -> JSValue {
-		WARN_PRINT(_format_console_args(c, argc, argv));
+		JS_WARN_PRINT(_format_console_args(c, argc, argv));
 		return JS_UNDEFINED;
 	}, "warn", 0));
 	JS_SetPropertyStr(ctx, console, "error", JS_NewCFunction(ctx, [](JSContext *c, JSValueConst, int argc, JSValueConst *argv) -> JSValue {
-		ERR_PRINT(_format_console_args(c, argc, argv));
+		JS_ERR_PRINT(_format_console_args(c, argc, argv));
 		return JS_UNDEFINED;
 	}, "error", 0));
 

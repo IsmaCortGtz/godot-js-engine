@@ -38,6 +38,7 @@
 #include "core/script_language.h"
 #include "core/self_list.h"
 #include "core/set.h"
+#include "js_compat.h"
 #include "quickjs_binder.h"
 
 class JSScriptInstance;
@@ -73,8 +74,8 @@ protected:
 	Map<StringName, MethodInfo> signals;
 	Map<StringName, MethodInfo> methods;
 	Map<StringName, String> onready_paths;
-	Map<StringName, MultiplayerAPI::RPCMode> rpc_modes;
-	Map<StringName, MultiplayerAPI::RPCMode> rset_modes;
+	Map<StringName, JS_RPCMode> rpc_modes;
+	Map<StringName, JS_RPCMode> rset_modes;
 
 	Set<Object *> instances;
 	SelfList<JSScript> self_list;
@@ -191,8 +192,8 @@ public:
 	virtual bool refcount_decremented();
 
 	virtual Ref<Script> get_script() const { return script; }
-	virtual MultiplayerAPI::RPCMode get_rpc_mode(const StringName &p_method) const;
-	virtual MultiplayerAPI::RPCMode get_rset_mode(const StringName &p_variable) const;
+	virtual JS_RPCMode get_rpc_mode(const StringName &p_method) const;
+	virtual JS_RPCMode get_rset_mode(const StringName &p_variable) const;
 	virtual ScriptLanguage *get_language();
 
 	JSScriptInstance();
@@ -201,7 +202,11 @@ public:
 
 class ResourceFormatLoaderJSScript : public ResourceFormatLoader {
 public:
+#if JS_HAS_RES_LOAD_NO_SUBRESOURCE_CACHE
 	virtual RES load(const String &p_path, const String &p_original_path = "", Error *r_error = nullptr, bool p_no_subresource_cache = false);
+#else
+	virtual RES load(const String &p_path, const String &p_original_path = "", Error *r_error = nullptr);
+#endif
 	virtual void get_recognized_extensions(List<String> *p_extensions) const;
 	virtual bool handles_type(const String &p_type) const;
 	virtual String get_resource_type(const String &p_path) const;
@@ -217,7 +222,11 @@ public:
 
 class ResourceFormatLoaderTSScript : public ResourceFormatLoader {
 public:
+#if JS_HAS_RES_LOAD_NO_SUBRESOURCE_CACHE
 	virtual RES load(const String &p_path, const String &p_original_path = "", Error *r_error = nullptr, bool p_no_subresource_cache = false);
+#else
+	virtual RES load(const String &p_path, const String &p_original_path = "", Error *r_error = nullptr);
+#endif
 	virtual void get_recognized_extensions(List<String> *p_extensions) const;
 	virtual bool handles_type(const String &p_type) const;
 	virtual String get_resource_type(const String &p_path) const;

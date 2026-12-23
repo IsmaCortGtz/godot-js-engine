@@ -32,6 +32,7 @@
 #define JS_CODE_COMPLETION_H
 
 #include "core/script_language.h"
+#include "js_compat.h"
 
 class JSCodeCompletion {
 public:
@@ -40,7 +41,11 @@ public:
 			const String &p_path,
 			Object *p_owner,
 			bool p_is_ts,
+#if JS_HAS_COMPLETION_OPTION
 			List<ScriptCodeCompletionOption> *r_options,
+#else
+			List<String> *r_options,
+#endif
 			bool &r_force,
 			String &r_call_hint);
 

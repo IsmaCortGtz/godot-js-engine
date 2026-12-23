@@ -42,6 +42,7 @@
 #include "core/reference.h"
 #include "core/script_language.h"
 #include "core/variant_parser.h"
+#include "js_compat.h"
 
 const char *JSBuiltinFuncs::get_func_name(Function p_func) {
 	switch (p_func) {
@@ -293,7 +294,7 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			break;
 		case MATH_LERP_ANGLE:
 			JS_BF_NEED_ARGS(3);
-			r_ret = Math::lerp_angle((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
+			r_ret = js_lerp_angle((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
 			break;
 		case MATH_INVERSE_LERP:
 			JS_BF_NEED_ARGS(3);
@@ -305,11 +306,11 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			break;
 		case MATH_SMOOTHSTEP:
 			JS_BF_NEED_ARGS(3);
-			r_ret = Math::smoothstep((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
+			r_ret = js_smoothstep((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
 			break;
 		case MATH_MOVE_TOWARD:
 			JS_BF_NEED_ARGS(3);
-			r_ret = Math::move_toward((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
+			r_ret = js_move_toward((double)*p_args[0], (double)*p_args[1], (double)*p_args[2]);
 			break;
 		case MATH_DECTIME:
 			JS_BF_NEED_ARGS(3);
@@ -486,7 +487,7 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			for (int i = 0; i < p_arg_count; i++) {
 				s += p_args[i]->operator String();
 			}
-			ERR_PRINT(s);
+			JS_ERR_PRINT(s);
 		} break;
 		case TEXT_PRINTRAW: {
 			String s;
@@ -504,11 +505,11 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 		} break;
 		case PUSH_ERROR:
 			JS_BF_NEED_ARGS(1);
-			ERR_PRINT(p_args[0]->operator String());
+			JS_ERR_PRINT(p_args[0]->operator String());
 			break;
 		case PUSH_WARNING:
 			JS_BF_NEED_ARGS(1);
-			WARN_PRINT(p_args[0]->operator String());
+			JS_WARN_PRINT(p_args[0]->operator String());
 			break;
 		case VAR_TO_STR: {
 			JS_BF_NEED_ARGS(1);
@@ -636,7 +637,7 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			if (err == OK) {
 				r_ret = res;
 			} else {
-				ERR_PRINT(vformat("Error parsing JSON at line %d: %s", err_line, errs));
+				JS_ERR_PRINT(vformat("Error parsing JSON at line %d: %s", err_line, errs));
 			}
 		} break;
 		case TO_JSON:
@@ -682,13 +683,25 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 					r_ret = ((Array)*p_args[0]).size();
 					break;
 				case Variant::POOL_BYTE_ARRAY:
+					r_ret = ((PoolByteArray)*p_args[0]).size();
+					break;
 				case Variant::POOL_INT_ARRAY:
+					r_ret = ((PoolIntArray)*p_args[0]).size();
+					break;
 				case Variant::POOL_REAL_ARRAY:
+					r_ret = ((PoolRealArray)*p_args[0]).size();
+					break;
 				case Variant::POOL_STRING_ARRAY:
+					r_ret = ((PoolStringArray)*p_args[0]).size();
+					break;
 				case Variant::POOL_VECTOR2_ARRAY:
+					r_ret = ((PoolVector2Array)*p_args[0]).size();
+					break;
 				case Variant::POOL_VECTOR3_ARRAY:
+					r_ret = ((PoolVector3Array)*p_args[0]).size();
+					break;
 				case Variant::POOL_COLOR_ARRAY:
-					r_ret = p_args[0]->get_array_size();
+					r_ret = ((PoolColorArray)*p_args[0]).size();
 					break;
 				default:
 					r_ret = 0;
@@ -700,14 +713,13 @@ void JSBuiltinFuncs::call(Function p_func, const Variant **p_args, int p_arg_cou
 			if (p_args[0]->get_type() != Variant::OBJECT) {
 				r_ret = false;
 			} else {
-				ObjectID id = p_args[0]->get_object_instance_id();
-				r_ret = (id != 0 && ObjectDB::get_instance(id) != nullptr);
+				r_ret = js_variant_is_instance_valid(*p_args[0]);
 			}
 		} break;
 		case DEEP_EQUAL: {
 			JS_BF_NEED_ARGS(2);
 			bool approx = p_arg_count > 2 ? (bool)*p_args[2] : false;
-			r_ret = p_args[0]->deep_equal(*p_args[1], 0, approx);
+			r_ret = js_variant_deep_equal(*p_args[0], *p_args[1], approx);
 		} break;
 		case FUNC_MAX:
 			break;
